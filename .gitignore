@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Datos pesados: viven fuera del repositorio (CENSO_DATA_DIR, por defecto ~/censo2018_data)
+*.parquet
+CNPV2018_*.CSV
+raw/
+work/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

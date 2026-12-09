@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Censo 2018</title>
+<meta name="claude:search" content="Tablero exploratorio del Censo Nacional de Población y Vivienda 2018 de Colombia: catálogo de variables, frecuencias con filtros por territorio, sexo y edad, completitud que separa faltantes de no aplica, cruces entre variables y redes espaciales de manzanas con métricas de segregación. Se ve como un anuario estadístico con tablas trazadas, mapas de calor y mapas de puntos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <b>Atlas Censo 2018</b>
+  <nav class="nav" id="nav">
+    <a href="#inicio">Inicio</a>
+    <a href="#catalogo">Catálogo</a>
+    <a href="#explorar">Explorar variable</a>
+    <a href="#completitud">Completitud</a>
+    <a href="#cruces">Cruces</a>
+    <a href="#redes">Redes de manzanas</a>
+    <a href="#modelo">Modelo de datos y rural</a>
+    <a href="#decisiones">Decisiones</a>
+  </nav>
+</header>
+
+<div class="filt" id="filt">
+  <label>Departamento<select id="fD"></select></label>
+  <label>Municipio<select id="fM"></select></label>
+  <label>Clase<span class="chips" id="fC"></span></label>
+  <label>Sexo (personas)<span class="chips" id="fS"></span></label>
+  <label>Edad (personas)<span class="chips" id="fE"></span></label>
+  <label>Comparar con<select id="fK"></select></label>
+</div>
+
+<main>
+<section class="view band" id="v-inicio"><div class="wrap">
+  <p class="note" id="iniSub">Censo Nacional de Población y Vivienda 2018 · DANE</p>
+  <h1 id="iniTitle">Cargando el censo…</h1>
+  <p class="lead" id="iniLead"></p>
+  <div class="kpis" id="iniKpis" style="margin:18px 0"></div>
+  <div class="grid2">
+    <div class="panel">
+      <h2 id="segTitle">Segregación entre manzanas por variable</h2>
+      <p class="note" id="segNote"></p>
+      <div id="segRows" class="rows" style="margin-top:12px"></div>
+    </div>
+    <div class="panel">
+      <h2>Departamentos procesados</h2>
+      <p class="note" id="covNote"></p>
+      <div class="dgrid" id="covGrid" style="margin-top:10px"></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:18px">
+    <h2>Dónde faltan datos de verdad</h2>
+    <p class="note">Variables con mayor faltante real (vacío cuando la pregunta sí aplicaba) o mayor "no informa". Los vacíos que el flujo del cuestionario justifica se cuentan aparte como NO APLICA.</p>
+    <div class="legend" id="stLegend"></div>
+    <div id="iniMiss" class="rows" style="margin-top:8px"></div>
+  </div>
+</div></section>
+
+<section class="view band" id="v-catalogo"><div class="wrap">
+  <h1>Catálogo de variables</h1>
+  <p class="lead">Cada variable de las cinco tablas del censo, con su composición para el territorio y los filtros elegidos arriba. Haga clic en una fila para explorarla.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0">
+    <input type="search" id="catQ" placeholder="Buscar código o etiqueta" style="min-width:16em">
+    <span class="chips" id="catT"></span>
+  </div>
+  <div class="legend" id="catLegend"></div>
+  <div class="scroll panel" style="padding:0"><table id="catTable"></table></div>
+</div></section>
+
+<section class="view band" id="v-explorar"><div class="wrap">
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px">
+    <label class="note" style="display:flex;flex-direction:column;gap:3px">Variable<select id="exV" style="min-width:22em;max-width:100%"></select></label>
+    <label class="note" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="exPct" checked> % sobre respuestas válidas</label>
+  </div>
+  <h1 id="exTitle"></h1>
+  <p class="lead" id="exQ"></p>
+  <div class="grid2" style="margin-top:12px">
+    <div class="panel">
+      <h3 id="exGeo"></h3>
+      <div class="legend" id="exLeg"></div>
+      <div id="exRows" class="rows" style="margin-top:8px"></div>
+    </div>
+    <div class="panel">
+      <h3>Composición de la respuesta</h3>
+      <div id="exState" style="margin:10px 0"></div>
+      <div id="exStats"></div>
+      <p class="note" id="exRule"></p>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:18px">
+    <h2 id="exTerrTitle">Distribución por territorio</h2>
+    <p class="note">Porcentaje de cada categoría (sobre respuestas válidas) en cada territorio. Ordene con clic en el encabezado.</p>
+    <div class="scroll" id="exTerr" style="margin-top:8px"></div>
+  </div>
+</div></section>
+
+<section class="view band" id="v-completitud"><div class="wrap">
+  <h1 id="coTitle">Completitud por variable y territorio</h1>
+  <p class="lead">Cada celda es el porcentaje de registros en el estado elegido. El faltante real separa los vacíos que no tienen explicación de los que el cuestionario justifica.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px 20px;margin:12px 0">
+    <span class="chips" id="coM"></span><span class="chips" id="coT"></span>
+  </div>
+  <div class="panel"><div class="fig" id="coFig" style="min-height:400px"></div><p class="note" id="coNote"></p></div>
+  <div class="panel" style="margin-top:18px">
+    <h2>Enlace entre tablas y con el mapa</h2>
+    <p class="note">Qué parte de la población se puede ubicar en una manzana con centroide (requisito para las redes) y cómo se reparte entre cabecera, centros poblados y rural disperso.</p>
+    <div class="scroll" id="coLink" style="margin-top:8px"></div>
+  </div>
+</div></section>
+
+<section class="view band" id="v-cruces"><div class="wrap">
+  <h1 id="crTitle">Asociación entre variables</h1>
+  <p class="lead">V de Cramér o información mutua normalizada entre todas las variables de personas, hogares y viviendas, a nivel persona. Pares con menos de 500 casos válidos quedan en blanco.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px 20px;margin:12px 0;align-items:center">
+    <span class="chips" id="crM"></span>
+    <label class="note" style="display:flex;align-items:center;gap:8px">Umbral del grafo <input type="range" id="crTh" min="0.1" max="0.9" step="0.05" value="0.3"> <b id="crThV">0,30</b></label>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3>Matriz de asociación</h3><div class="legend" id="crLeg"></div><div class="fig" id="crFig"></div></div>
+    <div class="panel"><h3>Grafo de variables</h3><p class="note">Aristas donde la asociación supera el umbral. Color por tabla.</p><div class="legend" id="crGLeg"></div><div class="fig" id="crGraph" style="min-height:460px"></div></div>
+  </div>
+  <div class="panel" style="margin-top:18px"><h2 id="crPairT">Elija una celda de la matriz o un nodo del grafo</h2><p class="note" id="crPairN"></p><div class="scroll" id="crPair"></div></div>
+</div></section>
+
+<section class="view band" id="v-redes"><div class="wrap">
+  <h1 id="reTitle">Redes de manzanas</h1>
+  <p class="lead">Cada punto es una manzana de la cabecera municipal con población; las aristas unen manzanas vecinas según el método de red elegido. El color muestra el grupo mayoritario o un puntaje ordinal.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin:12px 0">
+    <label class="note" style="display:flex;flex-direction:column;gap:3px">Departamento<select id="reD"></select></label>
+    <label class="note" style="display:flex;flex-direction:column;gap:3px">Municipio<select id="reM"></select></label>
+    <label class="note" style="display:flex;flex-direction:column;gap:3px">Variable<select id="reV"></select></label>
+    <span class="chips" id="reG"></span><span class="chips" id="reC"></span>
+  </div>
+  <div class="grid2">
+    <div class="panel"><div class="legend" id="reLeg"></div><div class="fig map" id="reMap"></div><p class="note">Rueda o pellizco para acercar, arrastre para mover, clic en la leyenda para aislar un grupo.</p></div>
+    <div class="panel"><h3>Sensibilidad al método de red</h3><p class="note" id="reSensN"></p><div class="scroll" id="reSens"></div>
+      <details style="margin-top:12px"><summary>Qué mide cada métrica</summary>
+      <ul class="note">
+        <li><b>D (disimilitud)</b> y <b>H (entropía de Theil)</b>: índices clásicos, sin espacio; 0 = mezcla perfecta, 1 = separación total.</li>
+        <li><b>Modularidad Q</b> (Newman): cuánto más se conectan manzanas del mismo grupo mayoritario que en una red aleatoria con los mismos grados.</li>
+        <li><b>Modularidad suave</b>: igual, pero con las proporciones de cada manzana; no pierde la mezcla interna.</li>
+        <li><b>Asortatividad r</b>: correlación del grupo entre vecinos (−1 a 1).</li>
+        <li><b>Freeman</b>: 1 − lazos entre grupos observados ÷ esperados por azar.</li>
+        <li><b>Asortatividad numérica</b> e <b>I de Moran</b>: autocorrelación del puntaje ordinal entre vecinos.</li>
+      </ul></details>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:18px">
+    <h2 id="reCmpT">Comparación entre municipios</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0">
+      <label class="note" style="display:flex;flex-direction:column;gap:3px">Eje X<select id="reX"></select></label>
+      <label class="note" style="display:flex;flex-direction:column;gap:3px">Eje Y<select id="reY"></select></label>
+    </div>
+    <div class="grid2"><div class="fig" id="reSc" style="min-height:380px"></div><div class="scroll" id="reTab" style="max-height:420px;overflow-y:auto"></div></div>
+  </div>
+</div></section>
+
+<section class="view band" id="v-modelo"><div class="wrap">
+  <h1>Cómo se conectan las tablas del censo</h1>
+  <p class="lead">Cinco tablas por departamento, unidas por el código de encuesta; el Marco Geoestadístico lleva cada vivienda a su manzana y los centroides la ubican en el mapa.</p>
+  <div class="panel scroll"><div class="fig" id="moFig" style="min-height:400px;min-width:900px"></div></div>
+  <div class="grid2" style="margin-top:18px">
+    <div class="panel"><h2>Lo rural</h2><div id="moRural"></div></div>
+    <div class="panel"><h2>Opciones para incluir lo rural</h2>
+      <ol class="dec">
+        <li><b>Centros poblados como manzanas.</b> Ya tienen manzanas con centroide; pueden entrar a la red del municipio o como redes propias.</li>
+        <li><b>Rural disperso por sección rural.</b> Cada sección rural del MGN como nodo, con su polígono (archivo "MGN Nivel Sección Rural" del DANE, 414 MB) para calcular centroides y vecindad por contigüidad.</li>
+        <li><b>Grilla de 1 km².</b> El DANE publica una grilla (Grilla1km2Vihope) que homogeniza el tamaño de las unidades, útil para comparar urbano y rural con la misma escala.</li>
+        <li><b>Contexto, no red.</b> Usar la ruralidad como variable explicativa municipal (porcentaje rural disperso) en los modelos, y medir segregación sólo en lo urbano.</li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+
+<section class="view band" id="v-decisiones"><div class="wrap">
+  <h1>Decisiones abiertas para el artículo</h1>
+  <p class="lead">Lo que el tablero ayuda a decidir, con el dato que lo informa. Pensado como agenda de la reunión.</p>
+  <div class="grid3" id="deList" style="margin-top:14px"></div>
+</div></section>
+</main>
+
+<div class="tip" id="tip"></div>
+<div class="load" id="load"></div>
+<script src="app.js"></script>
+</body>
+</html>

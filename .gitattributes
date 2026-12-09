@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.zip binary
+*.json linguist-generated=true
+docs/data/** linguist-generated=true
