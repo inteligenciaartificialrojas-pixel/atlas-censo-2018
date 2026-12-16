@@ -24,6 +24,7 @@ atlas-censo-2018/
 │   └── run_all.py             Corre todos los pasos
 ├── docs/                      El tablero (GitHub Pages)
 │   ├── index.html · app.js · styles.css
+│   ├── fichas.js              Ficha técnica de cada figura, tabla y diagrama
 │   └── data/                  JSON generados por el pipeline
 ├── metadatos/diccionario.json Variables, etiquetas y categorías (desde la metadata DDI del DANE)
 ├── datos_auxiliares/          Centroides de manzana y listado de municipios
@@ -46,6 +47,10 @@ Los datos pesados (ZIP, Parquet, tabla de manzanas) **no** van en el repositorio
 | **Construcción de la red** | Cuatro paneles sincronizados como en la figura del método: (a) sector de la ciudad en OpenStreetMap, (b) manzanas censales del DANE y sus centroides, (c) y (d) dos grafos de proximidad a elegir (Delaunay, Delaunay podado, kNN, MST), con su estructura comparada. |
 | **Modelo de datos y rural** | Cómo se unen las tablas y opciones para incluir lo rural. |
 | **Decisiones** | Agenda de decisiones metodológicas. |
+
+### Fichas técnicas
+
+Cada figura, tabla y diagrama lleva debajo una **ficha técnica** desplegable, al estilo de las leyendas de *Science* o *Nature*. Indica qué se muestra, la fuente, la unidad y el universo, la fórmula exacta (la misma del código), el tratamiento de vacíos, cómo leerla, sus limitaciones, referencias y el script que la calcula, más un bloque con la selección y los filtros vigentes. Están en `docs/fichas.js`.
 
 ### Vacíos: NO APLICA, faltante real y no informa
 

@@ -107,3 +107,21 @@ svg .m{fill:var(--mute)}
 .cocv canvas{display:block}
 .cofig .msg{position:absolute;inset:auto 8px 8px 8px;font-size:12px;color:#5b5650;background:#fffc;padding:4px 6px;border-radius:3px}
 @media (max-width:760px){.co4{grid-template-columns:1fr}}
+
+/* Fichas técnicas (estilo leyenda de figura de revista) */
+.ficha{margin-top:12px;border-top:1px solid var(--rule);padding-top:6px;font-size:13px;line-height:1.5}
+.ficha summary{cursor:pointer;color:var(--mute);font-weight:600;letter-spacing:.02em;min-height:28px;display:flex;align-items:center;gap:6px}
+.ficha summary::marker{color:var(--acc)}
+.ficha[open] summary{color:var(--ink)}
+.ficha .fbody{max-width:110ch}
+.ficha .fl{margin:6px 0 8px}
+.ficha dl{display:grid;grid-template-columns:11em minmax(0,1fr);gap:4px 14px;margin:0}
+.ficha dt{font-weight:600;color:var(--mute)}
+.ficha dd{margin:0}
+.ficha .fx{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",Cambria,"Times New Roman",serif;font-style:italic;font-size:14px;white-space:normal}
+.ficha .fdyn{margin-top:8px;padding:8px 10px;background:var(--soft);border-radius:4px}
+.ficha .fdyn:empty{display:none}
+@media (max-width:760px){.ficha dl{grid-template-columns:1fr}.ficha dt{margin-top:6px}}
+.ficha .fml{margin:6px 0;padding-left:1.1em}
+.ficha .fml li{margin:5px 0}
+.ficha .fml .fx{display:block;margin:2px 0 0 .4em}

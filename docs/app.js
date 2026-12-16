@@ -96,6 +96,12 @@ const valLabel = (it, k) => { const l = it.categorias[String(k)]; if (l) return 
 const stbar = r => `<span class="stbar">${STATES.map(([k, , c]) => r[k] ? `<i style="width:${100 * r[k] / r.t}%;background:var(${c})"></i>` : '').join('')}</span>`;
 const stLegend = () => STATES.map(([, l, c]) => `<span><i class="sw" style="background:var(${c})"></i>${l}</span>`).join('');
 const relevantCube = it => it.tabla !== 'MGN';
+const filtTxt = (tabla = 'PER') => { const cl = ['', 'cabecera', 'centro poblado', 'rural disperso'];
+  const all = (set, n) => set.size === n;
+  let t = `clase: ${all(S.f.clase, 3) ? 'todas' : [...S.f.clase].sort().map(c => cl[c]).join(', ')}`;
+  if (tabla === 'PER') t += ` · sexo: ${all(S.f.sexo, 2) ? 'ambos' : S.f.sexo.has(1) ? 'hombres' : 'mujeres'} · edad: ${all(S.f.edad, META.edad_grupos.length) ? 'todas' : [...S.f.edad].sort((a, b) => a - b).map(i => META.edad_grupos[i]).join(', ')}`;
+  return t; };
+const FD = (k, h) => { if (typeof fdyn === 'function') fdyn(k, h); };
 const filtNote = it => it.tabla === 'PER' ? '' : ' (los filtros de sexo y edad no aplican a esta tabla)';
 
 /* ============================================================ filtros */
@@ -133,6 +139,9 @@ async function viewInicio() {
     [`${nd} de 33`, 'departamentos procesados'], [fmt(Object.keys(META.mpios).length), 'municipios'],
     [fmt(META.catalogo.length), 'variables catalogadas']].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
   $('#covGrid').innerHTML = Object.entries(META.dptos_todos).map(([d, n]) => `<div class="${META.dptos[d] ? 'ok' : ''}">${pad(d)} ${esc(n)}</div>`).join('');
+  FD('ini_kpis', `${nd} departamento${nd > 1 ? 's' : ''} procesado${nd > 1 ? 's' : ''}; ${fmt(sum('personas'))} personas en ${fmt(Object.keys(META.mpios).length)} municipios.`);
+  FD('ini_cov', `${nd} de 33 departamentos.`);
+  FD('ini_miss', `Total de los ${nd} departamentos procesados, sin filtros; las 12 variables con mayor porcentaje.`);
   $('#covNote').textContent = nd < 33 ? `Faltan ${33 - nd} departamentos por incorporar; el tablero se amplía cuando se procesan.` : 'Censo completo.';
   $('#iniTitle').textContent = `${fmt(sum('personas'))} personas, ${META.catalogo.length} variables listas para explorar`;
   // segregación en el municipio más grande (se carga después: el archivo de métricas es grande)
@@ -145,6 +154,7 @@ async function viewInicio() {
     if (rows.length > 1) title = `En ${mname(big)}, ${sg[rows[0].var].nombre.toLowerCase()} es lo que más separa a las manzanas (D = ${num(rows[0].D)}), muy por encima de ${sg[rows[rows.length - 1].var].nombre.toLowerCase()} (D = ${num(rows[rows.length - 1].D)})`;
     $('#segTitle').textContent = `Segregación entre manzanas en ${mname(big)}`;
     $('#segNote').textContent = 'Índice de disimilitud D por variable (barra) e I de Moran en la red de Delaunay (columna). Más alto = más separados los grupos.';
+    FD('ini_seg', `Municipio: ${esc(mname(big))} (${fmt(rows[0].nodos)} manzanas en la red) · red de Delaunay · ${rows.length} variables.`);
     $('#segRows').innerHTML = rows.map(r => `<span class="lab" title="${esc(sg[r.var].nombre)}">${esc(sg[r.var].nombre)}</span><span class="track"><span class="bar" style="width:${100 * r.D}%"></span></span><span class="v">${num(r.D)}</span><span class="v pc note">${r.moran == null ? '' : 'Moran ' + num(r.moran)}</span>`).join('');
   }
   $('#iniTitle').textContent = title;
@@ -168,6 +178,7 @@ async function viewCatalogo() {
     if (relevantCube(it)) r = estados(it, freq(cubo, it.tabla, it.var, gv)); else r = {va: it.validos, na: 0, fa: it.faltante, ni: 0, t: it.n};
     return {it, r};
   });
+  FD('cat_tabla', `${esc(geoName(S.f))} · ${filtTxt()} (sexo y edad sólo en personas) · ${rows.length} variables mostradas.`);
   $('#catTable').innerHTML = `<thead><tr><th>Variable</th><th>Tabla</th><th>Tipo</th><th>Composición</th><th class="n">Válido</th><th class="n">No aplica</th><th class="n">Faltante</th><th class="n">No informa</th><th class="n">Categorías</th><th>Regla de aplicabilidad</th></tr></thead><tbody>` +
     rows.map(({it, r}) => `<tr class="click" data-v="${it.tabla}.${it.var}"><td><code>${esc(it.var)}</code><br>${esc(it.etiqueta)}</td><td>${esc(META.tablas[it.tabla])}</td><td>${esc(it.tipo)}</td><td>${r.t ? stbar(r) : ''}</td>` +
       `<td class="n">${pct(r.va / r.t)}</td><td class="n">${pct(r.na / r.t)}</td><td class="n">${pct(r.fa / r.t)}</td><td class="n">${pct(r.ni / r.t)}</td><td class="n">${fmt(Object.keys(it.categorias).length || it.distintos)}</td><td class="note">${esc(it.regla || '')}</td></tr>`).join('') + '</tbody>';
@@ -203,6 +214,8 @@ async function viewExplorar() {
   $('#exRows').innerHTML = (rows.length > 60 ? '<p class="note" style="grid-column:1/-1">Variable de código con muchas categorías: se muestran las 60 más frecuentes.</p>' : '') +
     (rows.length > 60 ? [...rows].sort((a, b) => b.n - a.n).slice(0, 60) : rows).map(x => `<span class="lab" title="${esc(x.l)}">${esc(x.l)}</span><span class="track"><span class="bar" style="width:${100 * x.p / mx}%"></span>${x.pc != null ? `<span class="cmp" style="left:calc(${100 * x.pc / mx}% - 1px)" title="${esc(pct(x.pc))}"></span>` : ''}</span><span class="v">${pct(x.p)}</span><span class="v pc note">${fmt(x.n)}</span>`).join('') +
     (spec.length ? '<span class="sp"></span>' + spec.map(([k, l]) => `<span class="lab note">${l}</span><span class="track"><span class="bar" style="background:var(--na);width:${100 * r[k] / r.t}%"></span></span><span class="v note">${pct(r[k] / r.t)}</span><span class="v pc note">${fmt(r[k])}</span>`).join('') : '');
+  FD('ex_dist', `${esc(it.var)} · ${esc(META.tablas[it.tabla])} · ${esc(geoName(S.f))} · ${filtTxt(it.tabla)} · N total = ${fmt(r.t)}, válidos = ${fmt(r.va)} · base del porcentaje: ${onlyValid ? 'respuestas válidas' : 'total de registros'}${cg ? ` · comparación: ${esc(geoName(cg))} (N = ${fmt(rc.t)})` : ''}.`);
+  FD('ex_estado', `${esc(it.var)} · ${esc(geoName(S.f))} · ${filtTxt(it.tabla)} · N = ${fmt(r.t)}.${it.regla ? ' Regla: ' + esc(it.regla) + '.' : ''}`);
   $('#exState').innerHTML = `<div class="legend">${stLegend()}</div>${stbar(r)}<table style="margin-top:10px"><tbody>${STATES.map(([k, l]) => `<tr><td>${l}</td><td class="n">${fmt(r[k])}</td><td class="n">${pct(r[k] / r.t)}</td>${rc ? `<td class="n note">${pct(rc[k] / rc.t)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
   // estadísticos para numéricas
   if (it.tipo === 'numérica' && rows.length) {
@@ -220,6 +233,7 @@ async function viewExplorar() {
   const trs = [...byGeo].map(([g, mm]) => { const rr = estados(it, mm); return {g, n: rr.va, fa: (rr.fa + rr.ni) / ((rr.t - rr.na) || 1), p: top.map(k => (mm.get(k) || 0) / (rr.va || 1))}; });
   S.terrSort ??= {k: 'n', dir: -1};
   const sk = S.terrSort; trs.sort((a, b) => sk.dir * ((sk.k === 'n' ? a.n - b.n : sk.k === 'fa' ? a.fa - b.fa : a.p[sk.k] - b.p[sk.k])));
+  FD('ex_terr', `${esc(titleT)} · ${trs.length} territorios · ${filtTxt(it.tabla)} · columnas: ${top.length} categorías más frecuentes en ${esc(geoName(S.f))}.`);
   $('#exTerr').innerHTML = `<table class="heat"><thead><tr><th>Territorio</th><th class="n sort" data-k="n">Válidos</th><th class="n sort" data-k="fa">% falt.+no inf.</th>${top.map((k, i) => `<th class="n sort" data-k="${i}" title="${esc(valLabel(it, k))}">${esc(valLabel(it, k).slice(0, 18))}</th>`).join('')}</tr></thead><tbody>` +
     trs.map(t => `<tr${t.g === S.f.m ? ' class="sel"' : ''}><td style="text-align:left">${esc(nameOf(t.g))}</td><td>${fmt(t.n)}</td><td>${pct(t.fa)}</td>${t.p.map(p => `<td style="background:${seq(p)};color:${p > .55 ? '#fff' : 'inherit'}">${pct(p, 0)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
   $('#exTerr').querySelectorAll('th.sort').forEach(th => th.onclick = () => { const k = isNaN(+th.dataset.k) ? th.dataset.k : +th.dataset.k; S.terrSort = {k, dir: S.terrSort.k === k ? -S.terrSort.dir : -1}; viewExplorar(); });
@@ -237,6 +251,7 @@ async function viewCompletitud() {
   const mxv = Math.max(1e-9, ...M.flatMap(o => [...o.values()]));
   const mlabel = {fa: 'faltante real', na: 'NO APLICA', ni: 'no informa', va: 'válido'}[S.coM];
   $('#coTitle').textContent = `Completitud: % ${mlabel} por variable y ${S.f.d ? 'municipio de ' + dname(S.f.d) : 'departamento'}`;
+  FD('co_heat', `Tabla: ${esc(META.tablas[S.coT])} · estado: ${mlabel} · ${its.length} variables × ${geos.length} ${S.f.d ? 'municipios de ' + esc(dname(S.f.d)) : 'departamentos'} · máximo de la vista: ${pct(mxv)} · ${filtTxt(S.coT)}.`);
   const box = $('#coFig'); const L = 210, T = S.f.d ? 20 : 110, ch = 16;
   box.style.minHeight = (T + its.length * ch + 10) + 'px';
   const draw = () => {
@@ -259,6 +274,7 @@ async function viewCompletitud() {
   (enl.COD_MPIO || []).forEach((m, i) => { const g = S.f.d ? m : Math.floor(m / 1000); let r = rows.get(g); if (!r) rows.set(g, r = {});
     for (const k in enl) if (k !== 'COD_MPIO') r[k] = (r[k] || 0) + enl[k][i]; });
   const tr = [...rows].sort((a, b) => b[1].personas - a[1].personas);
+  FD('co_link', `${S.f.d ? 'Municipios de ' + esc(dname(S.f.d)) : 'Departamentos'} · ${tr.length} territorios · ${fmt(tr.reduce((a, [, r]) => a + r.personas, 0))} personas.`);
   $('#coLink').innerHTML = `<table><thead><tr><th>Territorio</th><th class="n">Personas</th><th class="n">% con hogar</th><th class="n">% ubicables en manzana con centroide</th><th class="n">% cabecera</th><th class="n">% centro poblado</th><th class="n">% rural disperso</th><th class="n">Manzanas</th><th class="n">% manzanas con centroide</th><th class="n">Secciones rurales</th></tr></thead><tbody>` +
     tr.map(([g, r]) => `<tr><td>${esc(nameOf(g))}</td><td class="n">${fmt(r.personas)}</td><td class="n">${pct(r.per_con_hogar / r.personas)}</td><td class="n">${pct(r.per_con_centroide / r.personas)}</td><td class="n">${pct(r.per_cabecera / r.personas)}</td><td class="n">${pct(r.per_cpoblado / r.personas)}</td><td class="n">${pct(r.per_rural_disperso / r.personas)}</td><td class="n">${fmt(r.manzanas)}</td><td class="n">${pct(r.manzanas_con_centroide / r.manzanas)}</td><td class="n">${fmt(r.secciones_rurales)}</td></tr>`).join('') + '</tbody></table>';
 }
@@ -273,6 +289,8 @@ async function viewCruces() {
   const order = C.vars.map((v, i) => i).sort((a, b) => (tabOf(C.vars[a]) + C.vars[a]).localeCompare(tabOf(C.vars[b]) + C.vars[b]));
   const M = C[S.crM], n = order.length;
   $('#crLeg').innerHTML = `<span><i class="sw" style="background:${seq(0.05)}"></i>0</span><span><i class="sw" style="background:${seq(0.5)}"></i>0,5</span><span><i class="sw" style="background:${seq(1)}"></i>1</span><span class="note">celda vacía: menos de 500 casos</span>`;
+  { let np = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (M[i][j] != null) np++;
+    FD('cr_mat', `Ámbito: ${S.f.d ? esc(dname(S.f.d)) : 'Colombia (suma de departamentos)'} · medida: ${S.crM === 'V' ? 'V de Cramér' : 'información mutua normalizada'} · ${n} variables · ${fmt(np)} pares con N ≥ 500.`); }
   const box = $('#crFig'), L = 140;
   const draw = () => {
     const W0 = box.clientWidth, cs = Math.max(3, Math.min(14, (W0 - L - 4) / n)); box.style.minHeight = (n * cs + 10) + 'px';
@@ -296,6 +314,7 @@ function graphView(C, tabOf, tcol) {
   const M = C[S.crM], n = C.vars.length, E = [];
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (M[i][j] != null && M[i][j] >= th) E.push([i, j, M[i][j]]);
   const used = [...new Set(E.flatMap(e => [e[0], e[1]]))];
+  FD('cr_graph', `Medida: ${S.crM === 'V' ? 'V de Cramér' : 'NMI'} · umbral ${num(th)} · ${E.length} aristas entre ${used.length} variables.`);
   // disposición por fuerzas (determinista)
   let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
   const P = new Map(used.map(i => [i, {x: rnd() - .5, y: rnd() - .5}]));
@@ -330,6 +349,7 @@ function pairView(C) {
   const ita = CAT_BY[`${VAR_TAB[ra]}.${ra}`], itb = CAT_BY[`${VAR_TAB[rb]}.${rb}`];
   const la = C.cats[ra].map(k => ita ? valLabel(ita, k) : k), lb = C.cats[rb].map(k => itb ? valLabel(itb, k) : k);
   $('#crPairT').textContent = `${ita?.etiqueta || ra} × ${itb?.etiqueta || rb}`;
+  FD('cr_pair', `${esc(a)} × ${esc(b)} · ${S.f.d ? esc(dname(S.f.d)) : 'Colombia'} · N = ${fmt(C.N[ia][ib])} personas · V = ${num(C.V[ia][ib])} · NMI = ${num(C.NMI[ia][ib], 3)}.`);
   $('#crPairN').textContent = `V de Cramér = ${num(C.V[ia][ib])} · información mutua normalizada = ${num(C.NMI[ia][ib], 3)} · N = ${fmt(C.N[ia][ib])} personas con ambas respuestas válidas. Celdas: % de la fila.`;
   $('#crPair').innerHTML = `<table class="heat"><thead><tr><th>${esc(ra)} \\ ${esc(rb)}</th>${lb.map(l => `<th class="n" title="${esc(l)}">${esc(String(l).slice(0, 16))}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>` +
     t.map((row, i) => { const s = row.reduce((x, y) => x + y, 0) || 1; return `<tr><td style="text-align:left">${esc(la[i])}</td>${row.map(v => { const p = v / s; return `<td style="background:${seq(p)};color:${p > .55 ? '#fff' : 'inherit'}">${pct(p, 0)}</td>`; }).join('')}<td>${fmt(s)}</td></tr>`; }).join('') + '</tbody></table>';
@@ -355,6 +375,7 @@ async function viewRedes() {
   chips($('#reC'), [['may', 'Grupo mayoritario']].concat(ord ? [['score', 'Puntaje ordinal']] : []), S.re.c, v => { S.re.c = v; S.re.hi = null; drawMap(); }, true);
   $('#reTitle').textContent = `Red de manzanas · ${mname(S.re.m)}`;
   setupMap(R.mpios[S.re.m]); sensTable(); cmpView();
+  FD('re_map', `${esc(mname(S.re.m))} · ${fmt(R.mpios[S.re.m].pob.length)} manzanas · red: ${{delaunay: 'Delaunay', podado: 'Delaunay podado', knn: 'kNN (k = 6)', mst: 'MST', none: 'sin aristas'}[S.re.g]} · variable: ${esc(sg[S.re.v].nombre)} · color: ${S.re.c === 'score' ? 'puntaje ordinal' : 'grupo mayoritario'}.`);
 }
 $('#reD').onchange = e => { S.re.d = +e.target.value; S.re.m = 0; viewRedes(); };
 $('#reM').onchange = e => { S.re.m = +e.target.value; viewRedes(); };
@@ -424,6 +445,7 @@ function sensTable() {
   const rows = RM.filas.filter(r => r.mpio === S.re.m && r.var === S.re.v);
   const one = rows[0];
   $('#reSensN').textContent = one ? `${META.segregacion[S.re.v].nombre} · ${fmt(one.pob_universo)} personas o viviendas en el universo. Índices sin espacio: D = ${num(one.D)}, H = ${num(one.H)} (no dependen de la red).` : 'Sin datos para esta combinación.';
+  FD('re_sens', one ? `${esc(mname(S.re.m))} · ${esc(META.segregacion[S.re.v].nombre)} · ${fmt(one.pob_universo)} en el universo · ${rows.length} redes.` : '');
   const ks = ['modularidad', 'modularidad_suave', 'asortatividad', 'freeman', 'asort_num', 'moran'];
   $('#reSens').innerHTML = `<table><thead><tr><th>Red</th>${ks.map(k => `<th class="n">${MET[k]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td style="white-space:nowrap">${esc(GSHORT[r.grafo] || r.grafo)}</td>${ks.map(k => `<td class="n">${num(r[k], 3)}</td>`).join('')}</tr>`).join('')}</tbody></table>
   <table style="margin-top:12px"><thead><tr><th>Red</th>${Object.values(EST).map(l => `<th class="n">${l}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td style="white-space:nowrap">${esc(GSHORT[r.grafo] || r.grafo)}</td>${Object.keys(EST).map(k => `<td class="n">${k === 'gigante' ? pct(r[k]) : k === 'clustering' || k === 'grado_medio' ? num(r[k]) : fmt(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -434,6 +456,7 @@ function cmpView() {
   const g = S.re.g === 'podado' ? 'delaunay_podado' : S.re.g === 'none' ? 'delaunay' : S.re.g;
   const rows = RM.filas.filter(r => r.var === S.re.v && r.grafo === g && r[S.re.X] != null && r[S.re.Y] != null);
   $('#reCmpT').textContent = `Comparación entre municipios · ${META.segregacion[S.re.v].nombre} · red ${RM.grafos[g]}`;
+  FD('re_cmp', `${fmt(rows.length)} municipios · ${esc(META.segregacion[S.re.v].nombre)} · red: ${esc(RM.grafos[g])} · X = ${MET[S.re.X]}, Y = ${MET[S.re.Y]} · resaltado: ${esc(mname(S.re.m))}.`);
   const box = $('#reSc');
   const draw = () => {
     const W = box.clientWidth, H = box.clientHeight, m = {l: 48, r: 14, t: 12, b: 40};
@@ -488,6 +511,9 @@ function viewModelo() {
   };
   draw(); obs(box, draw);
   const rd = sum('per_rural_disperso'), cp = sum('per_cpoblado');
+  const ndp = Object.keys(META.dptos).length;
+  FD('mo_diag', `${ndp} departamentos · ${fmt(sum('viviendas'))} viviendas, ${fmt(sum('hogares'))} hogares, ${fmt(P)} personas.`);
+  FD('mo_rural', `${ndp} departamentos · ${fmt(P)} personas.`);
   $('#moRural').innerHTML = `<div class="kpis" style="margin:10px 0">${[[pct(sum('per_cabecera') / P), 'en cabeceras'], [pct(cp / P), 'en centros poblados'], [pct(rd / P), 'en rural disperso'], [fmt(sum('secciones_rurales')), 'secciones rurales']].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('')}</div>
     <p>Las manzanas de cabecera y de centros poblados tienen centroide; el rural disperso no tiene manzanas: su código sólo llega a sector y sección rural, por lo que hoy no entra en la red.</p>
     <p class="note">Las redes actuales usan sólo cabeceras municipales. Los centros poblados (${fmt(cp)} personas) podrían sumarse sin datos nuevos; el rural disperso (${fmt(rd)} personas) necesita la geometría de secciones rurales o la grilla de 1 km².</p>`;
@@ -609,6 +635,7 @@ const coView = () => { if (CO.map) { const c = CO.map.getCenter(); return {cx: m
   const f = CO.fake || {c: [4.6, -74.1], z: 15}; return {cx: mercX(f.c[1]), cy: mercY(f.c[0]), z: f.z}; };
 function coCaps() {
   $('#cnCapC').textContent = `c. ${GRAFOS_CO[S.co.g1]}`; $('#cnCapE').textContent = `d. ${GRAFOS_CO[S.co.g2]}`;
+  if (CO.N) FD('cn_paneles', `${esc(mname(S.co.m))} · ${fmt(CO.N.lat.length)} nodos · ${CO.P ? fmt(CO.P.length) + ' polígonos de manzana' : 'sin polígonos para este municipio'} · (c) ${GRAFOS_CO[S.co.g1]} · (d) ${GRAFOS_CO[S.co.g2]} · centroides: ${S.co.v ? esc(META.segregacion[S.co.v].nombre) : 'color uniforme'}.`);
   $('#cnCapB').textContent = CO.P ? 'b. Manzanas censales del DANE y sus centroides' : 'b. Centroides de las manzanas (polígonos no disponibles para este municipio)';
 }
 function coColores() {
@@ -651,11 +678,12 @@ function coPaint() {
 function coTabla() {
   const N = CO.N; if (!N) return;
   const rows = Object.entries(GRAFOS_CO).map(([k, n]) => [n, grafoAristas(N, k).st]);
+  FD('cn_tabla', `${esc(mname(S.co.m))} · ${fmt(N.lat.length)} manzanas con población.`);
   $('#cnTab').innerHTML = `<table><thead><tr><th>Grafo</th><th class="n">Nodos</th><th class="n">Aristas</th><th class="n">Grado medio</th><th class="n">Componentes</th><th class="n">Comp. gigante</th><th class="n">Hojas (grado 1)</th><th class="n">Long. media (m)</th></tr></thead><tbody>${rows.map(([n, s]) => `<tr><td>${esc(n)}</td><td class="n">${fmt(N.lat.length)}</td><td class="n">${fmt(s.aristas)}</td><td class="n">${num(s.grado, 2)}</td><td class="n">${fmt(s.comp)}</td><td class="n">${pct(s.gig)}</td><td class="n">${pct(s.hojas)}</td><td class="n">${num(s.long, 0)}</td></tr>`).join('')}</tbody></table>`;
 }
 $('#cnD').onchange = e => { S.co.d = +e.target.value; S.co.m = 0; viewConstruccion(); };
 $('#cnM').onchange = e => { S.co.m = +e.target.value; viewConstruccion(); };
-$('#cnV').onchange = e => { S.co.v = e.target.value; coDraw(); };
+$('#cnV').onchange = e => { S.co.v = e.target.value; coCaps(); coDraw(); };
 $('#cnG1').onchange = e => { S.co.g1 = e.target.value; coCaps(); coDraw(); };
 $('#cnG2').onchange = e => { S.co.g2 = e.target.value; coCaps(); coDraw(); };
 $('#cnCentro').onclick = coCentro; $('#cnTodo').onclick = coTodo;
@@ -705,6 +733,7 @@ new MutationObserver(rerender).observe(document.documentElement, {attributes: tr
     META = await getJSON('meta.json'); NAL = await getJSON('nacional.json');
   } catch (e) { $('#iniTitle').textContent = 'No se encontraron los datos'; $('#iniLead').textContent = 'Ejecute el pipeline (ver README) para generar site/data/.'; $('#v-inicio').classList.add('on'); return; }
   META.catalogo.forEach(it => { CAT_BY[`${it.tabla}.${it.var}`] = it; if (it.tabla !== 'MGN' && !VAR_TAB[it.var]) VAR_TAB[it.var] = it.tabla; });
+  if (typeof renderFichas === 'function') renderFichas();
   buildFilters(); buildVarSelect(); render();
 })();
 }

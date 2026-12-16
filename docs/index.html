@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -42,17 +42,21 @@
   <h1 id="iniTitle">Cargando el censo…</h1>
   <p class="lead" id="iniLead"></p>
   <p class="autores">Autores: <b>Andrés Rojas</b> · <b>Juan David García</b></p>
-  <div class="kpis" id="iniKpis" style="margin:18px 0"></div>
+  <div class="kpis" id="iniKpis" style="margin:18px 0 6px"></div>
+  <details class="ficha" data-ficha="ini_kpis"></details>
+  <div style="height:12px"></div>
   <div class="grid2">
     <div class="panel">
       <h2 id="segTitle">Segregación entre manzanas por variable</h2>
       <p class="note" id="segNote"></p>
       <div id="segRows" class="rows" style="margin-top:12px"></div>
+      <details class="ficha" data-ficha="ini_seg"></details>
     </div>
     <div class="panel">
       <h2>Departamentos procesados</h2>
       <p class="note" id="covNote"></p>
       <div class="dgrid" id="covGrid" style="margin-top:10px"></div>
+      <details class="ficha" data-ficha="ini_cov"></details>
     </div>
   </div>
   <div class="panel" style="margin-top:18px">
@@ -60,6 +64,7 @@
     <p class="note">Variables con mayor faltante real (vacío cuando la pregunta sí aplicaba) o mayor "no informa". Los vacíos que el flujo del cuestionario justifica se cuentan aparte como NO APLICA.</p>
     <div class="legend" id="stLegend"></div>
     <div id="iniMiss" class="rows" style="margin-top:8px"></div>
+    <details class="ficha" data-ficha="ini_miss"></details>
   </div>
 </div></section>
 
@@ -72,6 +77,7 @@
   </div>
   <div class="legend" id="catLegend"></div>
   <div class="scroll panel" style="padding:0"><table id="catTable"></table></div>
+  <details class="ficha" data-ficha="cat_tabla"></details>
 </div></section>
 
 <section class="view band" id="v-explorar"><div class="wrap">
@@ -86,18 +92,21 @@
       <h3 id="exGeo"></h3>
       <div class="legend" id="exLeg"></div>
       <div id="exRows" class="rows" style="margin-top:8px"></div>
+      <details class="ficha" data-ficha="ex_dist"></details>
     </div>
     <div class="panel">
       <h3>Composición de la respuesta</h3>
       <div id="exState" style="margin:10px 0"></div>
       <div id="exStats"></div>
       <p class="note" id="exRule"></p>
+      <details class="ficha" data-ficha="ex_estado"></details>
     </div>
   </div>
   <div class="panel" style="margin-top:18px">
     <h2 id="exTerrTitle">Distribución por territorio</h2>
     <p class="note">Porcentaje de cada categoría (sobre respuestas válidas) en cada territorio. Ordene con clic en el encabezado.</p>
     <div class="scroll" id="exTerr" style="margin-top:8px"></div>
+    <details class="ficha" data-ficha="ex_terr"></details>
   </div>
 </div></section>
 
@@ -107,11 +116,12 @@
   <div style="display:flex;flex-wrap:wrap;gap:10px 20px;margin:12px 0">
     <span class="chips" id="coM"></span><span class="chips" id="coT"></span>
   </div>
-  <div class="panel"><div class="fig" id="coFig" style="min-height:400px"></div><p class="note" id="coNote"></p></div>
+  <div class="panel"><div class="fig" id="coFig" style="min-height:400px"></div><p class="note" id="coNote"></p><details class="ficha" data-ficha="co_heat"></details></div>
   <div class="panel" style="margin-top:18px">
     <h2>Enlace entre tablas y con el mapa</h2>
     <p class="note">Qué parte de la población se puede ubicar en una manzana con centroide (requisito para las redes) y cómo se reparte entre cabecera, centros poblados y rural disperso.</p>
     <div class="scroll" id="coLink" style="margin-top:8px"></div>
+    <details class="ficha" data-ficha="co_link"></details>
   </div>
 </div></section>
 
@@ -123,10 +133,10 @@
     <label class="note" style="display:flex;align-items:center;gap:8px">Umbral del grafo <input type="range" id="crTh" min="0.1" max="0.9" step="0.05" value="0.3"> <b id="crThV">0,30</b></label>
   </div>
   <div class="grid2">
-    <div class="panel"><h3>Matriz de asociación</h3><div class="legend" id="crLeg"></div><div class="fig" id="crFig"></div></div>
-    <div class="panel"><h3>Grafo de variables</h3><p class="note">Aristas donde la asociación supera el umbral. Color por tabla.</p><div class="legend" id="crGLeg"></div><div class="fig" id="crGraph" style="min-height:460px"></div></div>
+    <div class="panel"><h3>Matriz de asociación</h3><div class="legend" id="crLeg"></div><div class="fig" id="crFig"></div><details class="ficha" data-ficha="cr_mat"></details></div>
+    <div class="panel"><h3>Grafo de variables</h3><p class="note">Aristas donde la asociación supera el umbral. Color por tabla.</p><div class="legend" id="crGLeg"></div><div class="fig" id="crGraph" style="min-height:460px"></div><details class="ficha" data-ficha="cr_graph"></details></div>
   </div>
-  <div class="panel" style="margin-top:18px"><h2 id="crPairT">Elija una celda de la matriz o un nodo del grafo</h2><p class="note" id="crPairN"></p><div class="scroll" id="crPair"></div></div>
+  <div class="panel" style="margin-top:18px"><h2 id="crPairT">Elija una celda de la matriz o un nodo del grafo</h2><p class="note" id="crPairN"></p><div class="scroll" id="crPair"></div><details class="ficha" data-ficha="cr_pair"></details></div>
 </div></section>
 
 <section class="view band" id="v-redes"><div class="wrap">
@@ -139,7 +149,7 @@
     <span class="chips" id="reG"></span><span class="chips" id="reC"></span>
   </div>
   <div class="grid2">
-    <div class="panel"><div class="legend" id="reLeg"></div><div class="fig map" id="reMap"></div><p class="note">Rueda o pellizco para acercar, arrastre para mover, clic en la leyenda para aislar un grupo.</p></div>
+    <div class="panel"><div class="legend" id="reLeg"></div><div class="fig map" id="reMap"></div><p class="note">Rueda o pellizco para acercar, arrastre para mover, clic en la leyenda para aislar un grupo.</p><details class="ficha" data-ficha="re_map"></details></div>
     <div class="panel"><h3>Sensibilidad al método de red</h3><p class="note" id="reSensN"></p><div class="scroll" id="reSens"></div>
       <details style="margin-top:12px"><summary>Qué mide cada métrica</summary>
       <ul class="note">
@@ -150,6 +160,7 @@
         <li><b>Freeman</b>: 1 − lazos entre grupos observados ÷ esperados por azar.</li>
         <li><b>Asortatividad numérica</b> e <b>I de Moran</b>: autocorrelación del puntaje ordinal entre vecinos.</li>
       </ul></details>
+      <details class="ficha" data-ficha="re_sens"></details>
     </div>
   </div>
   <div class="panel" style="margin-top:18px">
@@ -159,6 +170,7 @@
       <label class="note" style="display:flex;flex-direction:column;gap:3px">Eje Y<select id="reY"></select></label>
     </div>
     <div class="grid2"><div class="fig" id="reSc" style="min-height:380px"></div><div class="scroll" id="reTab" style="max-height:420px;overflow-y:auto"></div></div>
+    <details class="ficha" data-ficha="re_cmp"></details>
   </div>
 </div></section>
 
@@ -181,15 +193,17 @@
     <figure><div class="cofig cocv" id="cnE"></div><figcaption id="cnCapE">d.</figcaption></figure>
   </div>
   <p class="note" id="cnNote" style="margin-top:10px">Rueda o pellizco para acercar y arrastre para mover en cualquier panel. Los centroides son las manzanas de la cabecera con población censada; los polígonos vienen del Marco Geoestadístico Nacional 2018 del DANE.</p>
-  <div class="panel" style="margin-top:14px"><h3>Comparación de los grafos en este municipio</h3><p class="note">Estructura calculada en el navegador sobre todas las manzanas del municipio; las métricas de segregación de cada red están en «Redes de manzanas».</p><div class="scroll" id="cnTab"></div></div>
+  <details class="ficha" data-ficha="cn_paneles"></details>
+  <div class="panel" style="margin-top:14px"><h3>Comparación de los grafos en este municipio</h3><p class="note">Estructura calculada en el navegador sobre todas las manzanas del municipio; las métricas de segregación de cada red están en «Redes de manzanas».</p><div class="scroll" id="cnTab"></div><details class="ficha" data-ficha="cn_tabla"></details></div>
 </div></section>
 
 <section class="view band" id="v-modelo"><div class="wrap">
   <h1>Cómo se conectan las tablas del censo</h1>
   <p class="lead">Cinco tablas por departamento, unidas por el código de encuesta; el Marco Geoestadístico lleva cada vivienda a su manzana y los centroides la ubican en el mapa.</p>
   <div class="panel scroll"><div class="fig" id="moFig" style="min-height:400px;min-width:900px"></div></div>
+  <details class="ficha" data-ficha="mo_diag"></details>
   <div class="grid2" style="margin-top:18px">
-    <div class="panel"><h2>Lo rural</h2><div id="moRural"></div></div>
+    <div class="panel"><h2>Lo rural</h2><div id="moRural"></div><details class="ficha" data-ficha="mo_rural"></details></div>
     <div class="panel"><h2>Opciones para incluir lo rural</h2>
       <ol class="dec">
         <li><b>Centros poblados como manzanas.</b> Ya tienen manzanas con centroide; pueden entrar a la red del municipio o como redes propias.</li>
@@ -211,6 +225,7 @@
 <footer class="band foot"><div class="wrap">Atlas Censo 2018 · Autores: Andrés Rojas y Juan David García · Fuente: DANE, Censo Nacional de Población y Vivienda 2018, microdatos anonimizados (catálogo 643) · <a href="https://github.com/inteligenciaartificialrojas-pixel/atlas-censo-2018">Código y metodología</a></div></footer>
 <div class="tip" id="tip"></div>
 <div class="load" id="load"></div>
-<script src="app.js?v=6"></script>
+<script src="fichas.js?v=2"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
