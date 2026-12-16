@@ -428,7 +428,7 @@ def main():
             mgn_nulls_n[k] += v
         mgn_n += mt
 
-    nac_cubos = {t: pl.concat(v) for t, v in nac.items()}
+    nac_cubos = {t: pl.concat(v, how="diagonal_relaxed") for t, v in nac.items()}
     enl_all = pl.concat(enlaces, how="diagonal_relaxed").fill_null(0) if enlaces else None
     json.dump({"cubo": {t: cubo_a_json(cb.rename({"dpto": "geo"}), "geo") for t, cb in nac_cubos.items()},
                "enlace": enl_all.to_dict(as_series=False) if enl_all is not None else {}},
