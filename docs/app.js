@@ -40,7 +40,7 @@ async function getJSON(name) {
   if (cache[name]) return cache[name];
   const el = $('#load'); loading++; el.style.display = 'block'; el.textContent = `Cargando ${name}…`;
   try {
-    const r = await fetch('data/' + name);
+    const r = await fetch('data/' + name, {cache: 'no-cache'});
     if (!r.ok) throw new Error(`${name}: ${r.status}`);
     const rd = r.body.getReader(); const parts = []; let got = 0;
     for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length;
