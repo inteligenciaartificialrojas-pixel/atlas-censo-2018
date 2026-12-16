@@ -50,6 +50,8 @@ input[type=range]{accent-color:var(--acc);width:160px}
 .kpi span{font-size:13px;color:var(--mute)}
 .lead{font-size:17px;max-width:70ch;color:var(--mute)}
 .note{font-size:13px;color:var(--mute)}
+.autores{font-size:16px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);max-width:70ch}
+.foot{font-size:13px;color:var(--mute);border-top:1px solid var(--rule);padding-block:18px}
 .warn{border-left:4px solid var(--acc);background:var(--panel);padding:10px 14px;margin:10px 0;border-radius:0 6px 6px 0}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}

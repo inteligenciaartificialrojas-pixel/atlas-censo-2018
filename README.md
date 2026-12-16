@@ -1,5 +1,9 @@
 # Atlas Censo 2018
 
+**Autores:** Andrés Rojas · Juan David García
+
+**Tablero:** https://inteligenciaartificialrojas-pixel.github.io/atlas-censo-2018/
+
 Tablero exploratorio de los microdatos del **Censo Nacional de Población y Vivienda 2018 (CNPV, DANE)** para un artículo sobre **segregación medida con redes de manzanas**. Sirve para decidir variables, métodos de red, métricas y tareas de aprendizaje automático antes de fijar la metodología.
 
 El tablero es HTML estático (`docs/`) y se publica con GitHub Pages. Los datos que muestra los genera un pipeline en Python (`pipeline/`) a partir de los ZIP del DANE.

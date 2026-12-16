@@ -134,7 +134,7 @@ async function viewInicio() {
     [`${nd} de 33`, 'departamentos procesados'], [fmt(Object.keys(META.mpios).length), 'municipios'],
     [fmt(META.catalogo.length), 'variables catalogadas']].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
   $('#covGrid').innerHTML = Object.entries(META.dptos_todos).map(([d, n]) => `<div class="${META.dptos[d] ? 'ok' : ''}">${pad(d)} ${esc(n)}</div>`).join('');
-  $('#covNote').textContent = nd < 33 ? `Faltan ${33 - nd}: descargue los ZIP del DANE y corra el pipeline (ver README). Todo el tablero se amplía solo.` : 'Censo completo.';
+  $('#covNote').textContent = nd < 33 ? `Faltan ${33 - nd} departamentos por incorporar; el tablero se amplía cuando se procesan.` : 'Censo completo.';
   // segregación en el municipio más grande
   let title = `${fmt(sum('personas'))} personas, ${META.catalogo.length} variables listas para explorar`;
   if (R && R.filas.length) {
@@ -342,7 +342,7 @@ let RM = null;
 async function viewRedes() {
   RM = RM || await getJSON('redes_metricas.json');
   const ds = Object.keys(META.dptos).map(Number);
-  if (!S.re.d) S.re.d = S.f.d || ds[0];
+  if (!S.re.d) S.re.d = S.f.d || (ds.includes(11) ? 11 : ds[0]);
   $('#reD').innerHTML = ds.map(d => `<option value="${d}">${esc(dname(d))}</option>`).join(''); $('#reD').value = S.re.d;
   const R = await getJSON(`red_${pad(S.re.d)}.json`);
   const ms = Object.keys(R.mpios).map(Number).sort((a, b) => R.mpios[b].pob.length - R.mpios[a].pob.length);
