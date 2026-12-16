@@ -55,7 +55,7 @@ const tryJSON = async n => { try { return await getJSON(n); } catch (e) { return
 const S = {f: {d: 0, m: 0, clase: new Set([1, 2, 3]), sexo: new Set([1, 2]), edad: new Set([0, 1, 2, 3, 4, 5]), cmp: ''},
   v: 'PER.P_NIVEL_ANOSR', catT: 'todas', coM: 'fa', coT: 'PER', crM: 'V', crSel: null,
   re: {d: 0, m: 0, v: 'educacion', g: 'delaunay', c: 'may', hi: null, X: 'D', Y: 'freeman'}};
-let META, NAL, CAT_BY = {}, VAR_TAB = {};
+let META, NAL, CAT_BY = {}, VAR_TAB = {}, RM = null;
 const dname = d => META.dptos_todos[d] || `Dpto ${d}`;
 const mname = m => META.mpios[m] || `Mpio ${m}`;
 const geoName = g => !g.d ? 'Colombia (departamentos cargados)' : !g.m ? dname(g.d) : `${mname(g.m)}, ${dname(g.d)}`;
@@ -125,7 +125,6 @@ $('#fK').onchange = e => { S.f.cmp = e.target.value; render(); };
 
 /* ============================================================ INICIO */
 async function viewInicio() {
-  const R = await tryJSON('redes_metricas.json');
   const enl = NAL.enlace || {};
   const sum = k => (enl[k] || []).reduce((a, b) => a + b, 0);
   const nd = Object.keys(META.dptos).length;
@@ -135,7 +134,9 @@ async function viewInicio() {
     [fmt(META.catalogo.length), 'variables catalogadas']].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
   $('#covGrid').innerHTML = Object.entries(META.dptos_todos).map(([d, n]) => `<div class="${META.dptos[d] ? 'ok' : ''}">${pad(d)} ${esc(n)}</div>`).join('');
   $('#covNote').textContent = nd < 33 ? `Faltan ${33 - nd} departamentos por incorporar; el tablero se amplía cuando se procesan.` : 'Censo completo.';
-  // segregación en el municipio más grande
+  $('#iniTitle').textContent = `${fmt(sum('personas'))} personas, ${META.catalogo.length} variables listas para explorar`;
+  // segregación en el municipio más grande (se carga después: el archivo de métricas es grande)
+  const R = RM || await tryJSON('redes_metricas.json'); if (R) RM = R;
   let title = `${fmt(sum('personas'))} personas, ${META.catalogo.length} variables listas para explorar`;
   if (R && R.filas.length) {
     const big = R.filas.filter(r => r.grafo === 'delaunay').sort((a, b) => b.nodos - a.nodos)[0].mpio;
@@ -338,7 +339,6 @@ function pairView(C) {
 const GSHORT = {delaunay: 'Delaunay', delaunay_podado: 'Delaunay podado', knn: 'kNN (k = 6)', radio: 'Radio 250 m'};
 const MET = {D: 'Disimilitud D', H: 'Entropía H', modularidad: 'Modularidad Q', modularidad_suave: 'Modularidad suave', asortatividad: 'Asortatividad r', freeman: 'Freeman', asort_num: 'Asort. numérica', moran: 'I de Moran'};
 const EST = {aristas: 'Aristas', grado_medio: 'Grado medio', componentes: 'Componentes', gigante: 'Comp. gigante', clustering: 'Clustering', long_media_m: 'Long. media (m)'};
-let RM = null;
 async function viewRedes() {
   RM = RM || await getJSON('redes_metricas.json');
   const ds = Object.keys(META.dptos).map(Number);
