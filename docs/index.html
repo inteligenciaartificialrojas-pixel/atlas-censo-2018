@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <header class="top">
@@ -21,6 +21,7 @@
     <a href="#completitud">Completitud</a>
     <a href="#cruces">Cruces</a>
     <a href="#redes">Redes de manzanas</a>
+    <a href="#construccion">Construcción de la red</a>
     <a href="#modelo">Modelo de datos y rural</a>
     <a href="#decisiones">Decisiones</a>
   </nav>
@@ -161,6 +162,28 @@
   </div>
 </div></section>
 
+<section class="view band" id="v-construccion"><div class="wrap">
+  <h1 id="cnTitle">Construcción de la red</h1>
+  <p class="lead">De la ciudad al grafo: (a) un sector de la ciudad, (b) las manzanas censales del DANE y sus centroides, (c) y (d) dos grafos de proximidad euclidiana construidos sobre esos centroides. Los cuatro paneles se mueven juntos.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin:12px 0">
+    <label class="note" style="display:flex;flex-direction:column;gap:3px">Departamento<select id="cnD"></select></label>
+    <label class="note" style="display:flex;flex-direction:column;gap:3px">Municipio<select id="cnM"></select></label>
+    <label class="note" style="display:flex;flex-direction:column;gap:3px">Color de los centroides<select id="cnV"></select></label>
+    <label class="note" style="display:flex;flex-direction:column;gap:3px">Grafo del panel c<select id="cnG1"></select></label>
+    <label class="note" style="display:flex;flex-direction:column;gap:3px">Grafo del panel d<select id="cnG2"></select></label>
+    <span class="chips"><button class="chip" id="cnCentro">Sector central</button><button class="chip" id="cnTodo">Municipio completo</button></span>
+  </div>
+  <div class="legend" id="cnLeg"></div>
+  <div class="co4">
+    <figure><div class="cofig" id="cnA"></div><figcaption id="cnCapA">a. Sector de la ciudad (OpenStreetMap)</figcaption></figure>
+    <figure><div class="cofig cocv" id="cnB"></div><figcaption id="cnCapB">b. Manzanas censales del DANE y sus centroides</figcaption></figure>
+    <figure><div class="cofig cocv" id="cnC"></div><figcaption id="cnCapC">c.</figcaption></figure>
+    <figure><div class="cofig cocv" id="cnE"></div><figcaption id="cnCapE">d.</figcaption></figure>
+  </div>
+  <p class="note" id="cnNote" style="margin-top:10px">Rueda o pellizco para acercar y arrastre para mover en cualquier panel. Los centroides son las manzanas de la cabecera con población censada; los polígonos vienen del Marco Geoestadístico Nacional 2018 del DANE.</p>
+  <div class="panel" style="margin-top:14px"><h3>Comparación de los grafos en este municipio</h3><p class="note">Estructura calculada en el navegador sobre todas las manzanas del municipio; las métricas de segregación de cada red están en «Redes de manzanas».</p><div class="scroll" id="cnTab"></div></div>
+</div></section>
+
 <section class="view band" id="v-modelo"><div class="wrap">
   <h1>Cómo se conectan las tablas del censo</h1>
   <p class="lead">Cinco tablas por departamento, unidas por el código de encuesta; el Marco Geoestadístico lleva cada vivienda a su manzana y los centroides la ubican en el mapa.</p>
@@ -188,6 +211,6 @@
 <footer class="band foot"><div class="wrap">Atlas Censo 2018 · Autores: Andrés Rojas y Juan David García · Fuente: DANE, Censo Nacional de Población y Vivienda 2018, microdatos anonimizados (catálogo 643) · <a href="https://github.com/inteligenciaartificialrojas-pixel/atlas-censo-2018">Código y metodología</a></div></footer>
 <div class="tip" id="tip"></div>
 <div class="load" id="load"></div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

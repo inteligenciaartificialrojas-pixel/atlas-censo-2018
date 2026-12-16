@@ -97,3 +97,13 @@ svg text{fill:var(--ink);font-size:12px}
 svg .m{fill:var(--mute)}
 @media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.rows{grid-template-columns:minmax(6em,9em) minmax(0,1fr) max-content}.rows .pc{display:none}.filt select{min-width:9em}.map{min-height:420px}table{font-size:13px}th,td{padding:5px 4px}}
+
+/* Construcción de la red: 4 paneles sincronizados */
+.co4{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.co4 figure{margin:0}
+.co4 figcaption{text-align:center;font-size:15px;margin-top:6px}
+.cofig{height:clamp(260px,30vw,430px);border:1px solid var(--rule);border-radius:4px;overflow:hidden;position:relative;background:#fdfdfc}
+.cocv{cursor:grab;touch-action:none}
+.cocv canvas{display:block}
+.cofig .msg{position:absolute;inset:auto 8px 8px 8px;font-size:12px;color:#5b5650;background:#fffc;padding:4px 6px;border-radius:3px}
+@media (max-width:760px){.co4{grid-template-columns:1fr}}

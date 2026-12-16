@@ -27,6 +27,7 @@ def main():
     # agregado nacional incluya todos los departamentos ya convertidos.
     run("s02_perfilado.py")
     run("s03_redes.py")
+    run("s04_poligonos.py")
 
 
 if __name__ == "__main__":

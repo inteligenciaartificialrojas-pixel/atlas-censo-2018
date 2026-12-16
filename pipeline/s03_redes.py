@@ -9,6 +9,7 @@ Redes (parámetros en GRAFOS):
   delaunay_podado  Delaunay sin aristas más largas que L metros (evita puentes artificiales)
   knn              k vecinos más cercanos (simetrizado)
   radio            todas las manzanas a menos de R metros
+  mst              árbol de expansión mínima euclidiano (subgrafo del Delaunay; n-1 aristas)
 
 Métricas por (municipio, red, variable):
   modularidad      Q de Newman de la partición por grupo mayoritario de cada manzana
@@ -29,7 +30,7 @@ import json
 import numpy as np
 import polars as pl
 from scipy.sparse import coo_matrix, csr_matrix
-from scipy.sparse.csgraph import connected_components
+from scipy.sparse.csgraph import connected_components, minimum_spanning_tree
 from scipy.spatial import Delaunay, cKDTree
 
 import config as C
@@ -41,6 +42,7 @@ GRAFOS = {
     "delaunay_podado": {"nombre": "Delaunay podado (≤ 400 m)", "L": 400},
     "knn": {"nombre": "k vecinos más cercanos (k = 6)", "k": 6},
     "radio": {"nombre": "Radio fijo (≤ 250 m)", "R": 250},
+    "mst": {"nombre": "Árbol de expansión mínima (MST)"},
 }
 MZ_DIR = C.DATA_DIR / "manzanas"
 OUT = C.SITE_DATA
@@ -55,6 +57,13 @@ def aristas(xy, tipo):
     n = len(xy)
     if n < 3:
         return np.empty((0, 2), dtype=np.int64)
+    if tipo == "mst":
+        e = aristas(xy, "delaunay")  # el MST euclidiano está contenido en el Delaunay
+        if len(e) == 0:
+            return e
+        L = np.linalg.norm(xy[e[:, 0]] - xy[e[:, 1]], axis=1) + 1e-9
+        T = minimum_spanning_tree(coo_matrix((L, (e[:, 0], e[:, 1])), shape=(n, n))).tocoo()
+        return np.unique(np.sort(np.c_[T.row, T.col], axis=1), axis=0)
     if tipo.startswith("delaunay"):
         try:
             tri = Delaunay(xy)
@@ -197,7 +206,7 @@ def procesar_dpto(dpto, geo, min_mz):
                 sc = np.where(t > 0, (S * np.arange(g)).sum(1) / np.maximum(t, 1) / (g - 1) * 100, -1)
                 item["score"] = np.round(sc).astype(int).tolist()
             nodo["attr"][nombre] = item
-        # Al mapa sólo van Delaunay y kNN: el Delaunay podado se deriva en el navegador
+        # Al mapa sólo van Delaunay y kNN: el Delaunay podado y el MST se derivan en el navegador
         # filtrando por longitud y el de radio es demasiado denso para dibujarlo.
         nodo["edges"] = {k: edges[k].ravel().tolist() for k in ("delaunay", "knn")}
         nodo["L_podado"] = GRAFOS["delaunay_podado"]["L"]

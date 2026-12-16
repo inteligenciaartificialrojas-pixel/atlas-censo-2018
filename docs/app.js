@@ -336,7 +336,7 @@ function pairView(C) {
 }
 
 /* ============================================================ REDES */
-const GSHORT = {delaunay: 'Delaunay', delaunay_podado: 'Delaunay podado', knn: 'kNN (k = 6)', radio: 'Radio 250 m'};
+const GSHORT = {delaunay: 'Delaunay', delaunay_podado: 'Delaunay podado', knn: 'kNN (k = 6)', radio: 'Radio 250 m', mst: 'MST'};
 const MET = {D: 'Disimilitud D', H: 'Entropía H', modularidad: 'Modularidad Q', modularidad_suave: 'Modularidad suave', asortatividad: 'Asortatividad r', freeman: 'Freeman', asort_num: 'Asort. numérica', moran: 'I de Moran'};
 const EST = {aristas: 'Aristas', grado_medio: 'Grado medio', componentes: 'Componentes', gigante: 'Comp. gigante', clustering: 'Clustering', long_media_m: 'Long. media (m)'};
 async function viewRedes() {
@@ -350,7 +350,7 @@ async function viewRedes() {
   $('#reM').innerHTML = ms.map(m => `<option value="${m}">${esc(mname(m))} (${fmt(R.mpios[m].pob.length)} manzanas)</option>`).join(''); $('#reM').value = S.re.m;
   const sg = META.segregacion;
   $('#reV').innerHTML = Object.entries(sg).map(([k, s]) => `<option value="${k}">${esc(s.nombre)}</option>`).join(''); $('#reV').value = S.re.v;
-  chips($('#reG'), [['delaunay', 'Delaunay'], ['podado', 'Delaunay podado'], ['knn', 'kNN'], ['none', 'Sin aristas']], S.re.g, v => { S.re.g = v; drawMap(); }, true);
+  chips($('#reG'), [['delaunay', 'Delaunay'], ['podado', 'Delaunay podado'], ['knn', 'kNN'], ['mst', 'MST'], ['none', 'Sin aristas']], S.re.g, v => { S.re.g = v; drawMap(); }, true);
   const ord = sg[S.re.v].ordinal; if (!ord && S.re.c === 'score') S.re.c = 'may';
   chips($('#reC'), [['may', 'Grupo mayoritario']].concat(ord ? [['score', 'Puntaje ordinal']] : []), S.re.c, v => { S.re.c = v; S.re.hi = null; drawMap(); }, true);
   $('#reTitle').textContent = `Red de manzanas · ${mname(S.re.m)}`;
@@ -383,7 +383,7 @@ function drawMap() {
   const sc = Math.min((W - 30) / ((bx[1] - bx[0]) || 1e-6), (H - 30) / ((by[1] - by[0]) || 1e-6)) * MAP.k;
   const ox = W / 2 - (bx[0] + bx[1]) / 2 * sc + MAP.tx, oy = H / 2 - (by[0] + by[1]) / 2 * sc + MAP.ty;
   const px = i => X[i] * sc + ox, py = i => Y[i] * sc + oy; MAP.px = px; MAP.py = py;
-  const E = S.re.g === 'delaunay' ? N.edges.delaunay : S.re.g === 'knn' ? N.edges.knn : S.re.g === 'podado' ? MAP.pod : [];
+  const E = S.re.g === 'delaunay' ? N.edges.delaunay : S.re.g === 'knn' ? N.edges.knn : S.re.g === 'podado' ? MAP.pod : S.re.g === 'mst' ? grafoAristas(N, 'mst') : [];
   ctx.strokeStyle = col('--mute'); ctx.globalAlpha = 0.35; ctx.lineWidth = 0.6; ctx.beginPath();
   for (let i = 0; i < E.length; i += 2) { ctx.moveTo(px(E[i]), py(E[i])); ctx.lineTo(px(E[i + 1]), py(E[i + 1])); }
   ctx.stroke(); ctx.globalAlpha = 1;
@@ -497,7 +497,7 @@ function viewModelo() {
 function viewDecisiones() {
   const D = [
     ['Unidad espacial', 'Manzana de cabecera (actual), sumar centros poblados, o usar secciones/grilla para lo rural.', 'Ver "Modelo de datos y rural": proporción de población fuera de cabeceras por territorio.'],
-    ['Construcción de la red', 'Delaunay (método original), Delaunay podado, k vecinos o radio fijo.', 'La tabla "Sensibilidad al método de red" muestra cuánto cambian las métricas; el radio fijo baja la modularidad porque conecta más allá de los vecinos inmediatos.'],
+    ['Construcción de la red', 'Delaunay (método original), Delaunay podado, k vecinos, radio fijo o árbol de expansión mínima (MST).', 'La tabla "Sensibilidad al método de red" muestra cuánto cambian las métricas; el radio fijo baja la modularidad porque conecta más allá de los vecinos inmediatos.'],
     ['Atributo de la manzana', 'Grupo mayoritario (pierde mezcla), proporciones (modularidad suave) o puntaje ordinal (Moran, asortatividad numérica).', 'Comparar modularidad con modularidad suave en el mismo municipio.'],
     ['Variable de segregación', 'Educación, estrato, etnia, migración, ocupación, internet, material del piso, edad, discapacidad.', 'Inicio: ranking de D por variable; Cruces: redundancia entre variables (p. ej. estrato con servicios).'],
     ['Universo poblacional', 'Educación de 25+ años o el enfoque previo de hombres de 30+.', 'Ambas versiones se calculan; ver la diferencia en la tabla de municipios.'],
@@ -509,8 +509,181 @@ function viewDecisiones() {
   $('#deList').innerHTML = D.map(([t, o, d], i) => `<div class="panel"><h3>${i + 1}. ${esc(t)}</h3><p>${esc(o)}</p><p class="note">${esc(d)}</p></div>`).join('');
 }
 
+/* ============================================================ construcción de la red (4 paneles) */
+const GRAFOS_CO = {delaunay: 'Triangulación de Delaunay', podado: 'Delaunay podado (≤ 400 m)', knn: 'k vecinos más cercanos (k = 6)', mst: 'Árbol de expansión mínima (MST)'};
+const CO_PUR = '#7d5296', CO_GRN = '#5f9a5c', CO_GRN_D = '#2f5d2e';
+let LEAF = null;
+const loadLeaflet = () => LEAF || (LEAF = new Promise((ok, ko) => {
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+  css.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='; css.crossOrigin = ''; document.head.appendChild(css);
+  const js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+  js.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='; js.crossOrigin = '';
+  js.onload = () => ok(window.L); js.onerror = () => { LEAF = null; ko(new Error('no se pudo cargar Leaflet')); }; document.head.appendChild(js);
+}));
+const mercX = lon => (lon + 180) / 360;
+const mercY = lat => { const f = lat * Math.PI / 180; return (1 - Math.log(Math.tan(Math.PI / 4 + f / 2)) / Math.PI) / 2; };
+
+// Aristas derivadas en el navegador a partir del Delaunay y kNN del archivo de red
+function grafoAristas(N, tipo) {
+  N._g = N._g || {};
+  if (N._g[tipo]) return N._g[tipo];
+  const cl = Math.cos(N.lat.reduce((a, b) => a + b, 0) / N.lat.length * Math.PI / 180);
+  const len = (a, b) => Math.hypot((N.lon[a] - N.lon[b]) * 111320 * cl, (N.lat[a] - N.lat[b]) * 110540);
+  const de = N.edges.delaunay; let E;
+  if (tipo === 'delaunay') E = de;
+  else if (tipo === 'knn') E = N.edges.knn;
+  else if (tipo === 'podado') { E = []; for (let i = 0; i < de.length; i += 2) if (len(de[i], de[i + 1]) <= N.L_podado) E.push(de[i], de[i + 1]); }
+  else if (tipo === 'mst') { // Kruskal sobre el Delaunay: contiene al MST euclidiano
+    const m = de.length / 2, L = new Float64Array(m), ord = new Uint32Array(m);
+    for (let i = 0; i < m; i++) { L[i] = len(de[2 * i], de[2 * i + 1]); ord[i] = i; }
+    ord.sort((a, b) => L[a] - L[b]);
+    const par = new Int32Array(N.lat.length).map((_, i) => i);
+    const raiz = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+    E = []; for (const i of ord) { const a = raiz(de[2 * i]), b = raiz(de[2 * i + 1]); if (a !== b) { par[a] = b; E.push(de[2 * i], de[2 * i + 1]); } }
+  }
+  // estructura básica
+  const n = N.lat.length, m = E.length / 2, deg = new Uint32Array(n), par = new Int32Array(n).map((_, i) => i);
+  const raiz = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  let sl = 0;
+  for (let i = 0; i < E.length; i += 2) { deg[E[i]]++; deg[E[i + 1]]++; sl += len(E[i], E[i + 1]); const a = raiz(E[i]), b = raiz(E[i + 1]); if (a !== b) par[a] = b; }
+  const cnt = new Map(); for (let i = 0; i < n; i++) { const r = raiz(i); cnt.set(r, (cnt.get(r) || 0) + 1); }
+  E.st = {aristas: m, grado: 2 * m / n, comp: cnt.size, gig: Math.max(...cnt.values()) / n, long: m ? sl / m : null, hojas: deg.reduce((a, d) => a + (d === 1), 0) / n};
+  return N._g[tipo] = E;
+}
+
+const CO = {map: null, N: null, P: null, raf: 0, key: ''};
+S.co = {d: 0, m: 0, v: '', g1: 'delaunay', g2: 'mst'};
+async function viewConstruccion() {
+  const ds = Object.keys(META.dptos).map(Number);
+  if (!S.co.d) S.co.d = ds.includes(73) ? 73 : ds.includes(11) ? 11 : ds[0];
+  $('#cnD').innerHTML = ds.map(d => `<option value="${d}">${esc(dname(d))}</option>`).join(''); $('#cnD').value = S.co.d;
+  const R = await getJSON(`red_${pad(S.co.d)}.json`);
+  const ms = Object.keys(R.mpios).map(Number).sort((a, b) => R.mpios[b].pob.length - R.mpios[a].pob.length);
+  if (!R.mpios[S.co.m]) S.co.m = ms[0];
+  $('#cnM').innerHTML = ms.map(m => `<option value="${m}">${esc(mname(m))} (${fmt(R.mpios[m].pob.length)} manzanas)</option>`).join(''); $('#cnM').value = S.co.m;
+  $('#cnV').innerHTML = `<option value="">Uniforme (como en la figura)</option>` + Object.entries(META.segregacion).map(([k, s]) => `<option value="${k}">${esc(s.nombre)}</option>`).join(''); $('#cnV').value = S.co.v;
+  const og = Object.entries(GRAFOS_CO).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+  $('#cnG1').innerHTML = og; $('#cnG2').innerHTML = og; $('#cnG1').value = S.co.g1; $('#cnG2').value = S.co.g2;
+  $('#cnTitle').textContent = `Construcción de la red · ${mname(S.co.m)}`;
+  const N = R.mpios[S.co.m];
+  const L = await loadLeaflet().catch(() => null);
+  const key = `${S.co.m}`;
+  if (CO.key !== key) {
+    CO.key = key; CO.N = N; CO.P = null;
+    CO.nx = Float64Array.from(N.lon, mercX); CO.ny = Float64Array.from(N.lat, mercY);
+    const pol = await tryJSON(`poligonos/pol_${String(S.co.m).padStart(5, '0')}.json`);
+    if (pol) { // decodificar a coordenadas Mercator unitarias con caja por polígono
+      const [lon0, lat0] = pol.o, s = pol.s;
+      CO.P = pol.p.map(rings => { let bx0 = 1, by0 = 1, bx1 = 0, by1 = 0;
+        const rs = rings.map(r => { const out = new Float64Array(r.length); let x = r[0], y = r[1];
+          for (let i = 0; i < r.length; i += 2) { if (i) { x += r[i]; y += r[i + 1]; }
+            const mx = mercX(lon0 + x * s), my = mercY(lat0 + y * s); out[i] = mx; out[i + 1] = my;
+            if (mx < bx0) bx0 = mx; if (mx > bx1) bx1 = mx; if (my < by0) by0 = my; if (my > by1) by1 = my; }
+          return out; });
+        return {rs, b: [bx0, by0, bx1, by1]}; });
+    }
+  }
+  if (!CO.map && L) {
+    CO.map = L.map('cnA', {zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, zoomAnimation: false, fadeAnimation: false, preferCanvas: true});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(CO.map);
+    CO.map.on('move zoom resize', coDraw);
+  } else if (!L && !CO.map) {
+    $('#cnA').innerHTML = '<div class="msg">No se pudo cargar el mapa base (Leaflet/OpenStreetMap); los otros paneles funcionan igual.</div>';
+  }
+  CO.map?.invalidateSize();
+  if (CO.lastView !== key) { CO.lastView = key; coCentro(); }
+  coCaps(); coTabla(); coDraw();
+}
+function coCentro() {
+  const N = CO.N; if (!N) return;
+  const sl = [...N.lat].sort((a, b) => a - b), so = [...N.lon].sort((a, b) => a - b);
+  const c = [sl[sl.length >> 1], so[so.length >> 1]];
+  if (CO.map) CO.map.setView(c, 16.25); else CO.fake = {c, z: 16.25};
+}
+function coTodo() {
+  const N = CO.N; if (!N) return;
+  const b = [[Math.min(...N.lat), Math.min(...N.lon)], [Math.max(...N.lat), Math.max(...N.lon)]];
+  if (CO.map) CO.map.fitBounds(b, {padding: [10, 10]});
+}
+const coView = () => { if (CO.map) { const c = CO.map.getCenter(); return {cx: mercX(c.lng), cy: mercY(c.lat), z: CO.map.getZoom()}; }
+  const f = CO.fake || {c: [4.6, -74.1], z: 15}; return {cx: mercX(f.c[1]), cy: mercY(f.c[0]), z: f.z}; };
+function coCaps() {
+  $('#cnCapC').textContent = `c. ${GRAFOS_CO[S.co.g1]}`; $('#cnCapE').textContent = `d. ${GRAFOS_CO[S.co.g2]}`;
+  $('#cnCapB').textContent = CO.P ? 'b. Manzanas censales del DANE y sus centroides' : 'b. Centroides de las manzanas (polígonos no disponibles para este municipio)';
+}
+function coColores() {
+  const N = CO.N; if (!S.co.v) { $('#cnLeg').innerHTML = `<span><i class="sw" style="background:${CO_PUR}"></i>Manzana censal</span><span><i class="sw" style="background:${CO_GRN};border-radius:50%"></i>Centroide (nodo)</span>`; return null; }
+  const s = META.segregacion[S.co.v], A = N.attr[S.co.v], g = s.grupos.length;
+  const pal = g <= 8 && !s.ordinal ? s.grupos.map((_, i) => catCol(i)) : s.grupos.map((_, i) => seq(0.3 + 0.7 * i / Math.max(1, g - 1)));
+  $('#cnLeg').innerHTML = s.grupos.map((l, i) => `<span><i class="sw" style="background:${pal[i]};border-radius:50%"></i>${esc(l)}</span>`).join('') + `<span><i class="sw" style="background:#b9b3ab;border-radius:50%"></i>Sin población en el universo</span>`;
+  return A.may.map(v => v < 0 ? '#b9b3ab' : pal[v]);
+}
+function coDraw() { cancelAnimationFrame(CO.raf); CO.raf = requestAnimationFrame(coPaint); }
+function coPaint() {
+  if (!CO.N || current !== 'construccion') return;
+  const {cx, cy, z} = coView(), SC = 256 * 2 ** z, N = CO.N, nc = coColores();
+  const r = Math.max(1.6, Math.min(4.2, (z - 12.5) * 0.9));
+  for (const [id, kind] of [['#cnB', 'pol'], ['#cnC', S.co.g1], ['#cnE', S.co.g2]]) {
+    const box = $(id); const {ctx, W, H} = canvasIn(box);
+    const X = mx => (mx - cx) * SC + W / 2, Y = my => (my - cy) * SC + H / 2;
+    const x0 = cx - W / 2 / SC, x1 = cx + W / 2 / SC, y0 = cy - H / 2 / SC, y1 = cy + H / 2 / SC;
+    ctx.fillStyle = '#fdfdfc'; ctx.fillRect(0, 0, W, H);
+    if (kind === 'pol') {
+      if (CO.P) { ctx.fillStyle = CO_PUR; ctx.strokeStyle = '#5d3a72'; ctx.lineWidth = 0.5; ctx.beginPath();
+        for (const p of CO.P) { const b = p.b; if (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) continue;
+          for (const rr of p.rs) { ctx.moveTo(X(rr[0]), Y(rr[1])); for (let i = 2; i < rr.length; i += 2) ctx.lineTo(X(rr[i]), Y(rr[i + 1])); ctx.closePath(); } }
+        ctx.fill('evenodd'); if (z >= 15) ctx.stroke(); }
+    } else {
+      const E = grafoAristas(N, kind);
+      ctx.strokeStyle = kind === 'mst' ? '#4f8f4c' : '#8a5fa3'; ctx.globalAlpha = kind === 'mst' ? 0.95 : 0.8; ctx.lineWidth = kind === 'mst' ? 1 : 0.7; ctx.beginPath();
+      for (let i = 0; i < E.length; i += 2) { const a = E[i], b = E[i + 1];
+        if ((CO.nx[a] < x0 && CO.nx[b] < x0) || (CO.nx[a] > x1 && CO.nx[b] > x1) || (CO.ny[a] < y0 && CO.ny[b] < y0) || (CO.ny[a] > y1 && CO.ny[b] > y1)) continue;
+        ctx.moveTo(X(CO.nx[a]), Y(CO.ny[a])); ctx.lineTo(X(CO.nx[b]), Y(CO.ny[b])); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    // centroides
+    ctx.lineWidth = 0.7; ctx.strokeStyle = CO_GRN_D;
+    for (let i = 0; i < CO.nx.length; i++) { const mx = CO.nx[i], my = CO.ny[i]; if (mx < x0 || mx > x1 || my < y0 || my > y1) continue;
+      ctx.fillStyle = nc ? nc[i] : CO_GRN; ctx.beginPath(); ctx.arc(X(mx), Y(my), r, 0, 6.2832); ctx.fill(); if (r > 2) ctx.stroke(); }
+    box._proj = {X, Y};
+  }
+}
+function coTabla() {
+  const N = CO.N; if (!N) return;
+  const rows = Object.entries(GRAFOS_CO).map(([k, n]) => [n, grafoAristas(N, k).st]);
+  $('#cnTab').innerHTML = `<table><thead><tr><th>Grafo</th><th class="n">Nodos</th><th class="n">Aristas</th><th class="n">Grado medio</th><th class="n">Componentes</th><th class="n">Comp. gigante</th><th class="n">Hojas (grado 1)</th><th class="n">Long. media (m)</th></tr></thead><tbody>${rows.map(([n, s]) => `<tr><td>${esc(n)}</td><td class="n">${fmt(N.lat.length)}</td><td class="n">${fmt(s.aristas)}</td><td class="n">${num(s.grado, 2)}</td><td class="n">${fmt(s.comp)}</td><td class="n">${pct(s.gig)}</td><td class="n">${pct(s.hojas)}</td><td class="n">${num(s.long, 0)}</td></tr>`).join('')}</tbody></table>`;
+}
+$('#cnD').onchange = e => { S.co.d = +e.target.value; S.co.m = 0; viewConstruccion(); };
+$('#cnM').onchange = e => { S.co.m = +e.target.value; viewConstruccion(); };
+$('#cnV').onchange = e => { S.co.v = e.target.value; coDraw(); };
+$('#cnG1').onchange = e => { S.co.g1 = e.target.value; coCaps(); coDraw(); };
+$('#cnG2').onchange = e => { S.co.g2 = e.target.value; coCaps(); coDraw(); };
+$('#cnCentro').onclick = coCentro; $('#cnTodo').onclick = coTodo;
+for (const id of ['#cnB', '#cnC', '#cnE']) {
+  const box = $(id); let drag = null; const pts = new Map();
+  const ll = (e) => { const b = box.getBoundingClientRect(), {cx, cy, z} = coView(), SC = 256 * 2 ** z;
+    const mx = cx + (e.clientX - b.left - b.width / 2) / SC, my = cy + (e.clientY - b.top - b.height / 2) / SC;
+    return [Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) * 180 / Math.PI, mx * 360 - 180]; };
+  box.addEventListener('wheel', e => { if (!CO.map) return; e.preventDefault(); CO.map.setZoomAround(ll(e), Math.max(10, Math.min(19, CO.map.getZoom() - e.deltaY / 240))); }, {passive: false});
+  box.addEventListener('pointerdown', e => { box.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); drag = {x: e.clientX, y: e.clientY}; box.style.cursor = 'grabbing'; });
+  box.addEventListener('pointermove', e => {
+    if (!CO.map) return;
+    if (pts.has(e.pointerId) && pts.size === 2) { const [a, b] = [...pts.values()]; const d0 = Math.hypot(a.x - b.x, a.y - b.y); pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); const [c, d] = [...pts.values()]; const d1 = Math.hypot(c.x - d.x, c.y - d.y);
+      if (d0 > 0) CO.map.setZoom(Math.max(10, Math.min(19, CO.map.getZoom() + Math.log2(d1 / d0)))); return; }
+    if (drag) { CO.map.panBy([drag.x - e.clientX, drag.y - e.clientY], {animate: false}); drag = {x: e.clientX, y: e.clientY}; pts.set(e.pointerId, drag); return; }
+    const p = box._proj; if (!p || !CO.N) return; const b = box.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = -1, bd = 64;
+    for (let i = 0; i < CO.nx.length; i++) { const dx = p.X(CO.nx[i]) - x, dy = p.Y(CO.ny[i]) - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+    if (best < 0) return tip(e);
+    const N = CO.N, s = S.co.v && META.segregacion[S.co.v], A = s && N.attr[S.co.v];
+    tip(e, `<b>Manzana ${esc(N.cod[best])}</b><br>${fmt(N.pob[best])} personas${s ? `<br>${esc(s.nombre)}: ${A.may[best] < 0 ? 'sin población en el universo' : `${esc(s.grupos[A.may[best]])} (${A.pmay[best]} %)`}` : ''}`);
+  });
+  const up = e => { pts.delete(e.pointerId); drag = null; box.style.cursor = ''; };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up); box.addEventListener('pointerleave', e => tip(e));
+  new ResizeObserver(() => coDraw()).observe(box);
+}
+
 /* ============================================================ enrutado */
-const VIEWS = {inicio: viewInicio, catalogo: viewCatalogo, explorar: viewExplorar, completitud: viewCompletitud, cruces: viewCruces, redes: viewRedes, modelo: viewModelo, decisiones: viewDecisiones};
+const VIEWS = {inicio: viewInicio, catalogo: viewCatalogo, explorar: viewExplorar, completitud: viewCompletitud, cruces: viewCruces, redes: viewRedes, construccion: viewConstruccion, modelo: viewModelo, decisiones: viewDecisiones};
 const WITH_FILT = new Set(['catalogo', 'explorar', 'completitud', 'cruces']);
 let current = 'inicio';
 async function render() {

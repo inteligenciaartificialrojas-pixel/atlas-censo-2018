@@ -20,7 +20,8 @@ atlas-censo-2018/
 │   ├── s01_ingesta.py         ZIP/CSV del DANE → Parquet por departamento
 │   ├── s02_perfilado.py       Catálogo, frecuencias, completitud, cruces, tabla de manzanas
 │   ├── s03_redes.py           Redes de manzanas y métricas de segregación
-│   └── run_all.py             Corre los cuatro pasos
+│   ├── s04_poligonos.py       Polígonos de manzana (MGN 2018 del DANE) para la vista de construcción
+│   └── run_all.py             Corre todos los pasos
 ├── docs/                      El tablero (GitHub Pages)
 │   ├── index.html · app.js · styles.css
 │   └── data/                  JSON generados por el pipeline
@@ -41,7 +42,8 @@ Los datos pesados (ZIP, Parquet, tabla de manzanas) **no** van en el repositorio
 | **Explorar variable** | Frecuencias filtradas por departamento, municipio, clase, sexo y edad; comparación con otro territorio; distribución por territorio. |
 | **Completitud** | Mapa de calor variable × territorio por estado (faltante real, NO APLICA, no informa, válido) y enlace entre tablas. |
 | **Cruces** | V de Cramér e información mutua entre todas las variables a nivel persona, tablas de contingencia y grafo de variables. |
-| **Redes de manzanas** | Red por municipio (Delaunay, Delaunay podado, k vecinos, radio), sensibilidad de las métricas al método y comparación entre municipios. |
+| **Redes de manzanas** | Red por municipio (Delaunay, Delaunay podado, k vecinos, radio, MST), sensibilidad de las métricas al método y comparación entre municipios. |
+| **Construcción de la red** | Cuatro paneles sincronizados como en la figura del método: (a) sector de la ciudad en OpenStreetMap, (b) manzanas censales del DANE y sus centroides, (c) y (d) dos grafos de proximidad a elegir (Delaunay, Delaunay podado, kNN, MST), con su estructura comparada. |
 | **Modelo de datos y rural** | Cómo se unen las tablas y opciones para incluir lo rural. |
 | **Decisiones** | Agenda de decisiones metodológicas. |
 
@@ -84,6 +86,7 @@ pip install -r requirements.txt
    | 1 | `s01_ingesta.py` | `parquet/<TABLA>/dpto=XX.parquet` |
    | 2 | `s02_perfilado.py` | `docs/data/meta.json`, `nacional.json`, `dpto_XX.json`, `cruces_*.json`; `manzanas/dpto=XX.parquet` |
    | 3 | `s03_redes.py` | `docs/data/redes_metricas.json`, `red_XX.json` |
+   | 4 | `s04_poligonos.py` | `docs/data/poligonos/pol_DDMMM.json` (consulta el servicio ArcGIS público del MGN 2018) |
 
    Con el país completo tarda unos 40 minutos y usa hasta unos 8 GB de RAM (Bogotá es el departamento más grande).
 
@@ -113,4 +116,4 @@ Settings → Pages → *Deploy from a branch* → rama `main`, carpeta `/docs`. 
 
 ## Fuente
 
-DANE, Censo Nacional de Población y Vivienda 2018, microdatos anonimizados de uso público (catálogo 643).
+DANE, Censo Nacional de Población y Vivienda 2018, microdatos anonimizados de uso público (catálogo 643). Polígonos de manzana: DANE, Marco Geoestadístico Nacional 2018 (servicio `MGN2018/Serv_CapaManzanaInt_2018`). Mapa base: © colaboradores de OpenStreetMap.

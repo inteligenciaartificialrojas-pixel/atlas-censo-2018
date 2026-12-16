@@ -9,7 +9,8 @@ Por departamento (con los Parquet de s01) genera:
   * Manzanas: conteos por categoría de las variables de segregación (insumo de redes y ML).
 Y a nivel nacional: los mismos cubos/cruces agregados por departamento y el catálogo.
 
-Uso: python s02_perfilado.py [--dptos 11 76]
+Uso: python s02_perfilado.py [--dptos 11 76] [--rehacer]
+Es incremental: reutiliza los departamentos cuyas salidas son más nuevas que sus Parquet.
 """
 import argparse
 import json
@@ -294,11 +295,47 @@ def procesar_dpto(dpto, geo_ids):
               open(OUT / f"dpto_{dpto:02d}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     json.dump(cruces_a_json(cats, tablas), open(OUT / f"cruces_{dpto:02d}.json", "w", encoding="utf-8"),
               ensure_ascii=False, separators=(",", ":"))
-    # Para el agregado nacional
-    nac = {t: cb.with_columns(c("COD_MPIO") // 1000).rename({"COD_MPIO": "dpto"})
-           .group_by([k for k in cb.columns if k not in ("n", "COD_MPIO")] + ["dpto"]).agg(c("n").sum())
-           for t, cb in cubos.items()}
-    return nac, cats, tablas, mgn_nulls, mgn.height, enl
+    return _nac(cubos), cats, tablas, mgn_nulls, mgn.height, enl
+
+
+def _nac(cubos):
+    """Agrega el cubo municipal a nivel departamento (geo = dpto)."""
+    return {t: cb.with_columns(c("COD_MPIO") // 1000).rename({"COD_MPIO": "dpto"})
+            .group_by([k for k in cb.columns if k not in ("n", "COD_MPIO")] + ["dpto"]).agg(c("n").sum())
+            for t, cb in cubos.items()}
+
+
+def salidas_vigentes(dpto):
+    """True si las salidas del departamento son más nuevas que sus Parquet (se pueden reutilizar)."""
+    outs = [OUT / f"dpto_{dpto:02d}.json", OUT / f"cruces_{dpto:02d}.json", MZ_DIR / f"dpto={dpto:02d}.parquet"]
+    ins = [C.PARQUET_DIR / t / f"dpto={dpto:02d}.parquet" for t in C.TABLAS]
+    if not all(o.exists() for o in outs):
+        return False
+    return min(o.stat().st_mtime for o in outs) > max(i.stat().st_mtime for i in ins)
+
+
+def cargar_dpto(dpto):
+    """Reconstruye lo que devolvería procesar_dpto a partir de los JSON ya generados."""
+    dj = json.loads((OUT / f"dpto_{dpto:02d}.json").read_text(encoding="utf-8"))
+    cj = json.loads((OUT / f"cruces_{dpto:02d}.json").read_text(encoding="utf-8"))
+    cubos = {}
+    for t, vs in dj["cubo"].items():
+        partes = []
+        for v, d in vs.items():
+            cols = {"COD_MPIO": d["g"], "clase": d["c"]}
+            if "s" in d:
+                cols.update({"sexo": d["s"], "edadg": d["e"]})
+            cols.update({"val": d["val"], "n": d["n"]})
+            partes.append(pl.DataFrame(cols).with_columns(pl.lit(v).alias("var")))
+        if partes:
+            cubos[t] = pl.concat(partes, how="vertical_relaxed")
+    tablas = {}
+    for k, t in cj["tablas"].items():
+        va, vb = k.split("|")
+        tablas[(va, vb)] = np.array(t, dtype=np.int64)
+    enl = pl.DataFrame(dj["enlace"])
+    print(f"[{dpto:02d}] reutilizado")
+    return _nac(cubos), cj["cats"], tablas, dj["mgn_nulls"], dj["mgn_n"], enl
 
 
 def estadisticos(vals, ns, ni):
@@ -359,6 +396,8 @@ def construir_catalogo(nac_cubos, mgn_nulls, mgn_n):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dptos", nargs="*", type=int, default=None)
+    ap.add_argument("--rehacer", action="store_true",
+                    help="recalcula todos los departamentos aunque sus salidas estén al día")
     a = ap.parse_args()
     disponibles = sorted(int(p.stem.split("=")[1]) for p in (C.PARQUET_DIR / "PER").glob("dpto=*.parquet"))
     dptos = [d for d in (a.dptos or disponibles) if d in disponibles]
@@ -370,7 +409,7 @@ def main():
     mgn_nulls_n, mgn_n = defaultdict(int), 0
     enlaces = []
     for d in dptos:
-        r = procesar_dpto(d, geo_ids)
+        r = cargar_dpto(d) if not a.rehacer and salidas_vigentes(d) else procesar_dpto(d, geo_ids)
         if r is None:
             continue
         cub, cats, tablas, mn, mt, enl = r
